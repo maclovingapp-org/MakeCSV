@@ -1,0 +1,601 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0575DCEAC8261C15A7B9ABB5 /* WindowChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DCF63F98ECCD5E58344B326 /* WindowChrome.swift */; };
+		05A33E006F83A7BC6AF5D847 /* MakeCSVKit in Frameworks */ = {isa = PBXBuildFile; productRef = 489F8978B272D29EC8C471BC /* MakeCSVKit */; };
+		068E3E757EA5F89B285006B1 /* CSVToolViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E38DB42C25CEDF57DD5D0F71 /* CSVToolViews.swift */; };
+		0F6E55BB6599810AFAD39697 /* AppModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1D9CCC959AB8E243434035 /* AppModelTests.swift */; };
+		152890CA3E934DF44BF93952 /* MainWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85E0817FCAFC80F220E81408 /* MainWindowView.swift */; };
+		1A365D9A8B02DFC9086BCF89 /* ReviewViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA824B42C8CC7371CBA7625E /* ReviewViews.swift */; };
+		3EBBDB99A6E39E50A6FB2877 /* MaclovingOnboarding in Frameworks */ = {isa = PBXBuildFile; productRef = 1E206C9C4C6DB976FECE45CB /* MaclovingOnboarding */; };
+		52AFCA40EA8820EF2BF53655 /* MakeCSVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0BCD48244AF7F77841E6762 /* MakeCSVApp.swift */; };
+		72D3BCD8BBACF34FE3AC2A28 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 257A438F2931D6B01C146252 /* AppModel.swift */; };
+		748F4CD80ABDC2BD5D7D58CC /* LICENSES.md in Resources */ = {isa = PBXBuildFile; fileRef = CB3BE3FE9D917642CC46F119 /* LICENSES.md */; };
+		81A8E1AC195EFCE7431AC42D /* StressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54DBEF5BCCBE59180B6D7135 /* StressTests.swift */; };
+		81DBD55B63455A6BD153BAC0 /* SnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F09BBFB3D3F650DB90EC342A /* SnapshotTests.swift */; };
+		8728D3208CAFFA587343A2C4 /* MaclovingKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA27A973DADC26FDB95F80E1 /* MaclovingKit */; };
+		933B5FEB4CECCB9D43C5250F /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A98F23CDDE5A59BBB9B1C8D6 /* AppIcon.icon */; };
+		BD344846A679C3B050374B1E /* MaclovingOnboarding in Frameworks */ = {isa = PBXBuildFile; productRef = 1C3BB36220DF1D09AED85C8E /* MaclovingOnboarding */; };
+		BE1CDFC52E8FBE68FA731AAF /* BatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E699136A53CA6947F2F70DF /* BatchView.swift */; };
+		E817216F90C96BB62BBF4711 /* MakeCSVKit in Frameworks */ = {isa = PBXBuildFile; productRef = FCC48E042A548589C41EC4F3 /* MakeCSVKit */; };
+		EC972DC2D7952569DA6991B0 /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2641E6315EB573D5BDA524D9 /* Onboarding.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		249456815945B57FC35ACC83 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F2C362D072AB5D9EA7371F78 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0C4E40432EB9B745A3B3DFA;
+			remoteInfo = MakeCSV;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		257A438F2931D6B01C146252 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		2641E6315EB573D5BDA524D9 /* Onboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Onboarding.swift; sourceTree = "<group>"; };
+		402C78BD7D08399641F77C15 /* MakeCSVKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MakeCSVKit; path = Packages/MakeCSVKit; sourceTree = SOURCE_ROOT; };
+		54DBEF5BCCBE59180B6D7135 /* StressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StressTests.swift; sourceTree = "<group>"; };
+		5DCF63F98ECCD5E58344B326 /* WindowChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowChrome.swift; sourceTree = "<group>"; };
+		6D2FF2981ED6D0597DB65708 /* MakeCSVTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MakeCSVTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7F1D9CCC959AB8E243434035 /* AppModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelTests.swift; sourceTree = "<group>"; };
+		85E0817FCAFC80F220E81408 /* MainWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowView.swift; sourceTree = "<group>"; };
+		8E699136A53CA6947F2F70DF /* BatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchView.swift; sourceTree = "<group>"; };
+		A0BCD48244AF7F77841E6762 /* MakeCSVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MakeCSVApp.swift; sourceTree = "<group>"; };
+		A98F23CDDE5A59BBB9B1C8D6 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		BA824B42C8CC7371CBA7625E /* ReviewViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewViews.swift; sourceTree = "<group>"; };
+		CB3BE3FE9D917642CC46F119 /* LICENSES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = LICENSES.md; sourceTree = "<group>"; };
+		CC3BF6CFC7A78FE506F839C2 /* MakeCSV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MakeCSV.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E38DB42C25CEDF57DD5D0F71 /* CSVToolViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVToolViews.swift; sourceTree = "<group>"; };
+		E6C3A11F6203ADA9E7939013 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
+		F09BBFB3D3F650DB90EC342A /* SnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A3312CED9F3ABD938AC24396 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E817216F90C96BB62BBF4711 /* MakeCSVKit in Frameworks */,
+				8728D3208CAFFA587343A2C4 /* MaclovingKit in Frameworks */,
+				BD344846A679C3B050374B1E /* MaclovingOnboarding in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FF72E55E5FCA716190F225BB /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				05A33E006F83A7BC6AF5D847 /* MakeCSVKit in Frameworks */,
+				3EBBDB99A6E39E50A6FB2877 /* MaclovingOnboarding in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1C7CD293C7FF42CD9C32241C /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				A98F23CDDE5A59BBB9B1C8D6 /* AppIcon.icon */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		5024110D7B76E5E8DC00FBE4 /* MakeCSVTests */ = {
+			isa = PBXGroup;
+			children = (
+				7F1D9CCC959AB8E243434035 /* AppModelTests.swift */,
+				F09BBFB3D3F650DB90EC342A /* SnapshotTests.swift */,
+				54DBEF5BCCBE59180B6D7135 /* StressTests.swift */,
+			);
+			path = MakeCSVTests;
+			sourceTree = "<group>";
+		};
+		771F387058F740688B299DCC /* MakeCSV */ = {
+			isa = PBXGroup;
+			children = (
+				80C8EAA434BFBA044BC80692 /* App */,
+				DDC6AAD181BEC00F6411C7C8 /* Models */,
+				1C7CD293C7FF42CD9C32241C /* Resources */,
+				87D4C30B3101BC09D2183B96 /* Views */,
+			);
+			path = MakeCSV;
+			sourceTree = "<group>";
+		};
+		7BD5F443A5F95900791439AC /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CC3BF6CFC7A78FE506F839C2 /* MakeCSV.app */,
+				6D2FF2981ED6D0597DB65708 /* MakeCSVTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		80C8EAA434BFBA044BC80692 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				A0BCD48244AF7F77841E6762 /* MakeCSVApp.swift */,
+				2641E6315EB573D5BDA524D9 /* Onboarding.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		87D4C30B3101BC09D2183B96 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				8E699136A53CA6947F2F70DF /* BatchView.swift */,
+				E38DB42C25CEDF57DD5D0F71 /* CSVToolViews.swift */,
+				85E0817FCAFC80F220E81408 /* MainWindowView.swift */,
+				BA824B42C8CC7371CBA7625E /* ReviewViews.swift */,
+				5DCF63F98ECCD5E58344B326 /* WindowChrome.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		8D9984BDA8DF9B01082BD3CC = {
+			isa = PBXGroup;
+			children = (
+				E8EF24DE70F17C283A2C4FA8 /* Config */,
+				771F387058F740688B299DCC /* MakeCSV */,
+				5024110D7B76E5E8DC00FBE4 /* MakeCSVTests */,
+				A25EAC31DB6C366B2FAB9E59 /* Packages */,
+				CB3BE3FE9D917642CC46F119 /* LICENSES.md */,
+				7BD5F443A5F95900791439AC /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A25EAC31DB6C366B2FAB9E59 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				402C78BD7D08399641F77C15 /* MakeCSVKit */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		DDC6AAD181BEC00F6411C7C8 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				257A438F2931D6B01C146252 /* AppModel.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		E8EF24DE70F17C283A2C4FA8 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				E6C3A11F6203ADA9E7939013 /* Shared.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1FBC695E234AACD974C92E12 /* MakeCSVTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 48F30A3E55E4617A6700F9D6 /* Build configuration list for PBXNativeTarget "MakeCSVTests" */;
+			buildPhases = (
+				883B49C2B79FD61A7F720B46 /* Sources */,
+				FF72E55E5FCA716190F225BB /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8A4280E95EB42AC647F590C2 /* PBXTargetDependency */,
+			);
+			name = MakeCSVTests;
+			packageProductDependencies = (
+				489F8978B272D29EC8C471BC /* MakeCSVKit */,
+				1E206C9C4C6DB976FECE45CB /* MaclovingOnboarding */,
+			);
+			productName = MakeCSVTests;
+			productReference = 6D2FF2981ED6D0597DB65708 /* MakeCSVTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		B0C4E40432EB9B745A3B3DFA /* MakeCSV */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 05C76B006F76D37E2CA70BEA /* Build configuration list for PBXNativeTarget "MakeCSV" */;
+			buildPhases = (
+				9B5E1C7476608FE6DE8E0DDA /* Sources */,
+				AEF74763374382FEB7C99416 /* Resources */,
+				A3312CED9F3ABD938AC24396 /* Frameworks */,
+				1DFC30D5A89374710F940E75 /* Thin Frameworks to arm64 */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MakeCSV;
+			packageProductDependencies = (
+				FCC48E042A548589C41EC4F3 /* MakeCSVKit */,
+				AA27A973DADC26FDB95F80E1 /* MaclovingKit */,
+				1C3BB36220DF1D09AED85C8E /* MaclovingOnboarding */,
+			);
+			productName = MakeCSV;
+			productReference = CC3BF6CFC7A78FE506F839C2 /* MakeCSV.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F2C362D072AB5D9EA7371F78 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					1FBC695E234AACD974C92E12 = {
+						ProvisioningStyle = Automatic;
+					};
+					B0C4E40432EB9B745A3B3DFA = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = D4D07342F0705FD0E99E9A2C /* Build configuration list for PBXProject "MakeCSV" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 8D9984BDA8DF9B01082BD3CC;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				D7039612D652A1D1D3793C54 /* XCRemoteSwiftPackageReference "MaclovingKit" */,
+				A5C54AAF4196F99B2800A26A /* XCLocalSwiftPackageReference "Packages/MakeCSVKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7BD5F443A5F95900791439AC /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B0C4E40432EB9B745A3B3DFA /* MakeCSV */,
+				1FBC695E234AACD974C92E12 /* MakeCSVTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AEF74763374382FEB7C99416 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				933B5FEB4CECCB9D43C5250F /* AppIcon.icon in Resources */,
+				748F4CD80ABDC2BD5D7D58CC /* LICENSES.md in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		1DFC30D5A89374710F940E75 /* Thin Frameworks to arm64 */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Thin Frameworks to arm64";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/Scripts/thin-frameworks.sh\"";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		883B49C2B79FD61A7F720B46 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0F6E55BB6599810AFAD39697 /* AppModelTests.swift in Sources */,
+				81DBD55B63455A6BD153BAC0 /* SnapshotTests.swift in Sources */,
+				81A8E1AC195EFCE7431AC42D /* StressTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9B5E1C7476608FE6DE8E0DDA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				72D3BCD8BBACF34FE3AC2A28 /* AppModel.swift in Sources */,
+				BE1CDFC52E8FBE68FA731AAF /* BatchView.swift in Sources */,
+				068E3E757EA5F89B285006B1 /* CSVToolViews.swift in Sources */,
+				152890CA3E934DF44BF93952 /* MainWindowView.swift in Sources */,
+				52AFCA40EA8820EF2BF53655 /* MakeCSVApp.swift in Sources */,
+				EC972DC2D7952569DA6991B0 /* Onboarding.swift in Sources */,
+				1A365D9A8B02DFC9086BCF89 /* ReviewViews.swift in Sources */,
+				0575DCEAC8261C15A7B9ABB5 /* WindowChrome.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8A4280E95EB42AC647F590C2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0C4E40432EB9B745A3B3DFA /* MakeCSV */;
+			targetProxy = 249456815945B57FC35ACC83 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1E4E52016E027C26C2679F3C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.macloving.makecsv.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MakeCSV.app/Contents/MacOS/MakeCSV";
+			};
+			name = Release;
+		};
+		3312A1B939AF84FC14FD6590 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = E6C3A11F6203ADA9E7939013 /* Shared.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		70ACC93B54D44897D00E7AE5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/MakeCSV.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = MakeCSV/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.macloving.makecsv;
+				PRODUCT_NAME = MakeCSV;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		7CA1D5C6C512FF1A24E444FF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.macloving.makecsv.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MakeCSV.app/Contents/MacOS/MakeCSV";
+			};
+			name = Debug;
+		};
+		92AA952F537E35DCBA8B675C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/MakeCSV.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = MakeCSV/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.macloving.makecsv;
+				PRODUCT_NAME = MakeCSV;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		A2091F3B17ADB27E7238BD85 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = E6C3A11F6203ADA9E7939013 /* Shared.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		05C76B006F76D37E2CA70BEA /* Build configuration list for PBXNativeTarget "MakeCSV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				70ACC93B54D44897D00E7AE5 /* Debug */,
+				92AA952F537E35DCBA8B675C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		48F30A3E55E4617A6700F9D6 /* Build configuration list for PBXNativeTarget "MakeCSVTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7CA1D5C6C512FF1A24E444FF /* Debug */,
+				1E4E52016E027C26C2679F3C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D4D07342F0705FD0E99E9A2C /* Build configuration list for PBXProject "MakeCSV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A2091F3B17ADB27E7238BD85 /* Debug */,
+				3312A1B939AF84FC14FD6590 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A5C54AAF4196F99B2800A26A /* XCLocalSwiftPackageReference "Packages/MakeCSVKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/MakeCSVKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		D7039612D652A1D1D3793C54 /* XCRemoteSwiftPackageReference "MaclovingKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/maclovingapp-org/macloving-kit";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		1C3BB36220DF1D09AED85C8E /* MaclovingOnboarding */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D7039612D652A1D1D3793C54 /* XCRemoteSwiftPackageReference "MaclovingKit" */;
+			productName = MaclovingOnboarding;
+		};
+		1E206C9C4C6DB976FECE45CB /* MaclovingOnboarding */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D7039612D652A1D1D3793C54 /* XCRemoteSwiftPackageReference "MaclovingKit" */;
+			productName = MaclovingOnboarding;
+		};
+		489F8978B272D29EC8C471BC /* MakeCSVKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MakeCSVKit;
+		};
+		AA27A973DADC26FDB95F80E1 /* MaclovingKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D7039612D652A1D1D3793C54 /* XCRemoteSwiftPackageReference "MaclovingKit" */;
+			productName = MaclovingKit;
+		};
+		FCC48E042A548589C41EC4F3 /* MakeCSVKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MakeCSVKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = F2C362D072AB5D9EA7371F78 /* Project object */;
+}

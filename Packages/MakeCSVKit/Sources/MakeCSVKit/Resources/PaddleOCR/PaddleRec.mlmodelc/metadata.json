@@ -1,0 +1,425 @@
+[
+  {
+    "metadataOutputVersion" : "3.0",
+    "storagePrecision" : "Float16",
+    "outputSchema" : [
+      {
+        "hasShapeFlexibility" : "0",
+        "isOptional" : "0",
+        "dataType" : "Float16",
+        "formattedType" : "MultiArray (Float16 1 × 40 × 18710)",
+        "shortDescription" : "",
+        "shape" : "[1, 40, 18710]",
+        "name" : "y",
+        "type" : "MultiArray"
+      }
+    ],
+    "modelParameters" : [
+
+    ],
+    "specificationVersion" : 9,
+    "functions" : [
+      {
+        "inputSchema" : [
+          {
+            "hasShapeFlexibility" : "0",
+            "isOptional" : "0",
+            "dataType" : "Float16",
+            "formattedType" : "MultiArray (Float16 1 × 3 × 48 × 80)",
+            "shortDescription" : "",
+            "shape" : "[1, 3, 48, 80]",
+            "name" : "x",
+            "type" : "MultiArray"
+          }
+        ],
+        "computePrecision" : "Mixed (Float16, Int32)",
+        "storagePrecision" : "Float16",
+        "stateSchema" : [
+
+        ],
+        "outputSchema" : [
+          {
+            "hasShapeFlexibility" : "0",
+            "isOptional" : "0",
+            "dataType" : "Float16",
+            "formattedType" : "MultiArray (Float16 1 × 10 × 18710)",
+            "shortDescription" : "",
+            "shape" : "[1, 10, 18710]",
+            "name" : "y",
+            "type" : "MultiArray"
+          }
+        ],
+        "name" : "w80",
+        "mlProgramOperationTypeHistogram" : {
+          "Ios18.squeeze" : 7,
+          "Ios18.mul" : 12,
+          "Ios18.softmax" : 3,
+          "Ios18.matmul" : 4,
+          "Ios16.reduceMean" : 15,
+          "Ios18.realDiv" : 5,
+          "Ios18.avgPool" : 1,
+          "Ios18.add" : 27,
+          "Ios18.reshape" : 6,
+          "Pad" : 3,
+          "Ios18.linear" : 9,
+          "Ios18.conv" : 57,
+          "Ios18.relu" : 10,
+          "Ios18.sub" : 5,
+          "Ios18.gelu" : 13,
+          "Ios18.concat" : 1,
+          "Ios18.clip" : 5,
+          "Ios18.silu" : 5,
+          "Ios18.maxPool" : 1,
+          "Ios18.transpose" : 7,
+          "Ios18.pow" : 5,
+          "Ios18.sliceByIndex" : 6,
+          "Ios18.sqrt" : 5
+        }
+      },
+      {
+        "inputSchema" : [
+          {
+            "hasShapeFlexibility" : "0",
+            "isOptional" : "0",
+            "dataType" : "Float16",
+            "formattedType" : "MultiArray (Float16 1 × 3 × 48 × 160)",
+            "shortDescription" : "",
+            "shape" : "[1, 3, 48, 160]",
+            "name" : "x",
+            "type" : "MultiArray"
+          }
+        ],
+        "computePrecision" : "Mixed (Float16, Int32)",
+        "storagePrecision" : "Float16",
+        "stateSchema" : [
+
+        ],
+        "outputSchema" : [
+          {
+            "hasShapeFlexibility" : "0",
+            "isOptional" : "0",
+            "dataType" : "Float16",
+            "formattedType" : "MultiArray (Float16 1 × 20 × 18710)",
+            "shortDescription" : "",
+            "shape" : "[1, 20, 18710]",
+            "name" : "y",
+            "type" : "MultiArray"
+          }
+        ],
+        "name" : "w160",
+        "mlProgramOperationTypeHistogram" : {
+          "Ios18.squeeze" : 7,
+          "Ios18.mul" : 12,
+          "Ios18.softmax" : 3,
+          "Ios18.matmul" : 4,
+          "Ios16.reduceMean" : 15,
+          "Ios18.realDiv" : 5,
+          "Ios18.avgPool" : 1,
+          "Ios18.add" : 27,
+          "Ios18.reshape" : 6,
+          "Pad" : 3,
+          "Ios18.linear" : 9,
+          "Ios18.conv" : 57,
+          "Ios18.relu" : 10,
+          "Ios18.sub" : 5,
+          "Ios18.gelu" : 13,
+          "Ios18.concat" : 1,
+          "Ios18.clip" : 5,
+          "Ios18.silu" : 5,
+          "Ios18.maxPool" : 1,
+          "Ios18.transpose" : 7,
+          "Ios18.pow" : 5,
+          "Ios18.sliceByIndex" : 6,
+          "Ios18.sqrt" : 5
+        }
+      },
+      {
+        "inputSchema" : [
+          {
+            "hasShapeFlexibility" : "0",
+            "isOptional" : "0",
+            "dataType" : "Float16",
+            "formattedType" : "MultiArray (Float16 1 × 3 × 48 × 320)",
+            "shortDescription" : "",
+            "shape" : "[1, 3, 48, 320]",
+            "name" : "x",
+            "type" : "MultiArray"
+          }
+        ],
+        "computePrecision" : "Mixed (Float16, Int32)",
+        "storagePrecision" : "Float16",
+        "stateSchema" : [
+
+        ],
+        "outputSchema" : [
+          {
+            "hasShapeFlexibility" : "0",
+            "isOptional" : "0",
+            "dataType" : "Float16",
+            "formattedType" : "MultiArray (Float16 1 × 40 × 18710)",
+            "shortDescription" : "",
+            "shape" : "[1, 40, 18710]",
+            "name" : "y",
+            "type" : "MultiArray"
+          }
+        ],
+        "name" : "w320",
+        "mlProgramOperationTypeHistogram" : {
+          "Ios18.squeeze" : 7,
+          "Ios18.mul" : 12,
+          "Ios18.softmax" : 3,
+          "Ios18.matmul" : 4,
+          "Ios16.reduceMean" : 15,
+          "Ios18.realDiv" : 5,
+          "Ios18.avgPool" : 1,
+          "Ios18.add" : 27,
+          "Ios18.reshape" : 6,
+          "Pad" : 3,
+          "Ios18.linear" : 9,
+          "Ios18.conv" : 57,
+          "Ios18.relu" : 10,
+          "Ios18.sub" : 5,
+          "Ios18.gelu" : 13,
+          "Ios18.concat" : 1,
+          "Ios18.clip" : 5,
+          "Ios18.silu" : 5,
+          "Ios18.maxPool" : 1,
+          "Ios18.transpose" : 7,
+          "Ios18.pow" : 5,
+          "Ios18.sliceByIndex" : 6,
+          "Ios18.sqrt" : 5
+        }
+      },
+      {
+        "inputSchema" : [
+          {
+            "hasShapeFlexibility" : "0",
+            "isOptional" : "0",
+            "dataType" : "Float16",
+            "formattedType" : "MultiArray (Float16 1 × 3 × 48 × 640)",
+            "shortDescription" : "",
+            "shape" : "[1, 3, 48, 640]",
+            "name" : "x",
+            "type" : "MultiArray"
+          }
+        ],
+        "computePrecision" : "Mixed (Float16, Int32)",
+        "storagePrecision" : "Float16",
+        "stateSchema" : [
+
+        ],
+        "outputSchema" : [
+          {
+            "hasShapeFlexibility" : "0",
+            "isOptional" : "0",
+            "dataType" : "Float16",
+            "formattedType" : "MultiArray (Float16 1 × 80 × 18710)",
+            "shortDescription" : "",
+            "shape" : "[1, 80, 18710]",
+            "name" : "y",
+            "type" : "MultiArray"
+          }
+        ],
+        "name" : "w640",
+        "mlProgramOperationTypeHistogram" : {
+          "Ios18.squeeze" : 7,
+          "Ios18.mul" : 12,
+          "Ios18.softmax" : 3,
+          "Ios18.matmul" : 4,
+          "Ios16.reduceMean" : 15,
+          "Ios18.realDiv" : 5,
+          "Ios18.avgPool" : 1,
+          "Ios18.add" : 27,
+          "Ios18.reshape" : 6,
+          "Pad" : 3,
+          "Ios18.linear" : 9,
+          "Ios18.conv" : 57,
+          "Ios18.relu" : 10,
+          "Ios18.sub" : 5,
+          "Ios18.gelu" : 13,
+          "Ios18.concat" : 1,
+          "Ios18.clip" : 5,
+          "Ios18.silu" : 5,
+          "Ios18.maxPool" : 1,
+          "Ios18.transpose" : 7,
+          "Ios18.pow" : 5,
+          "Ios18.sliceByIndex" : 6,
+          "Ios18.sqrt" : 5
+        }
+      },
+      {
+        "inputSchema" : [
+          {
+            "hasShapeFlexibility" : "0",
+            "isOptional" : "0",
+            "dataType" : "Float16",
+            "formattedType" : "MultiArray (Float16 1 × 3 × 48 × 1280)",
+            "shortDescription" : "",
+            "shape" : "[1, 3, 48, 1280]",
+            "name" : "x",
+            "type" : "MultiArray"
+          }
+        ],
+        "computePrecision" : "Mixed (Float16, Int32)",
+        "storagePrecision" : "Float16",
+        "stateSchema" : [
+
+        ],
+        "outputSchema" : [
+          {
+            "hasShapeFlexibility" : "0",
+            "isOptional" : "0",
+            "dataType" : "Float16",
+            "formattedType" : "MultiArray (Float16 1 × 160 × 18710)",
+            "shortDescription" : "",
+            "shape" : "[1, 160, 18710]",
+            "name" : "y",
+            "type" : "MultiArray"
+          }
+        ],
+        "name" : "w1280",
+        "mlProgramOperationTypeHistogram" : {
+          "Ios18.squeeze" : 7,
+          "Ios18.mul" : 12,
+          "Ios18.softmax" : 3,
+          "Ios18.matmul" : 4,
+          "Ios16.reduceMean" : 15,
+          "Ios18.realDiv" : 5,
+          "Ios18.avgPool" : 1,
+          "Ios18.add" : 27,
+          "Ios18.reshape" : 6,
+          "Pad" : 3,
+          "Ios18.linear" : 9,
+          "Ios18.conv" : 57,
+          "Ios18.relu" : 10,
+          "Ios18.sub" : 5,
+          "Ios18.gelu" : 13,
+          "Ios18.concat" : 1,
+          "Ios18.clip" : 5,
+          "Ios18.silu" : 5,
+          "Ios18.maxPool" : 1,
+          "Ios18.transpose" : 7,
+          "Ios18.pow" : 5,
+          "Ios18.sliceByIndex" : 6,
+          "Ios18.sqrt" : 5
+        }
+      },
+      {
+        "inputSchema" : [
+          {
+            "hasShapeFlexibility" : "0",
+            "isOptional" : "0",
+            "dataType" : "Float16",
+            "formattedType" : "MultiArray (Float16 1 × 3 × 48 × 2560)",
+            "shortDescription" : "",
+            "shape" : "[1, 3, 48, 2560]",
+            "name" : "x",
+            "type" : "MultiArray"
+          }
+        ],
+        "computePrecision" : "Mixed (Float16, Int32)",
+        "storagePrecision" : "Float16",
+        "stateSchema" : [
+
+        ],
+        "outputSchema" : [
+          {
+            "hasShapeFlexibility" : "0",
+            "isOptional" : "0",
+            "dataType" : "Float16",
+            "formattedType" : "MultiArray (Float16 1 × 320 × 18710)",
+            "shortDescription" : "",
+            "shape" : "[1, 320, 18710]",
+            "name" : "y",
+            "type" : "MultiArray"
+          }
+        ],
+        "name" : "w2560",
+        "mlProgramOperationTypeHistogram" : {
+          "Ios18.squeeze" : 7,
+          "Ios18.mul" : 12,
+          "Ios18.softmax" : 3,
+          "Ios18.matmul" : 4,
+          "Ios16.reduceMean" : 15,
+          "Ios18.realDiv" : 5,
+          "Ios18.avgPool" : 1,
+          "Ios18.add" : 27,
+          "Ios18.reshape" : 6,
+          "Pad" : 3,
+          "Ios18.linear" : 9,
+          "Ios18.conv" : 57,
+          "Ios18.relu" : 10,
+          "Ios18.sub" : 5,
+          "Ios18.gelu" : 13,
+          "Ios18.concat" : 1,
+          "Ios18.clip" : 5,
+          "Ios18.silu" : 5,
+          "Ios18.maxPool" : 1,
+          "Ios18.transpose" : 7,
+          "Ios18.pow" : 5,
+          "Ios18.sliceByIndex" : 6,
+          "Ios18.sqrt" : 5
+        }
+      }
+    ],
+    "mlProgramOperationTypeHistogram" : {
+      "Ios18.squeeze" : 7,
+      "Ios18.mul" : 12,
+      "Ios18.softmax" : 3,
+      "Ios18.matmul" : 4,
+      "Ios16.reduceMean" : 15,
+      "Ios18.realDiv" : 5,
+      "Ios18.avgPool" : 1,
+      "Ios18.add" : 27,
+      "Ios18.reshape" : 6,
+      "Pad" : 3,
+      "Ios18.linear" : 9,
+      "Ios18.conv" : 57,
+      "Ios18.relu" : 10,
+      "Ios18.sub" : 5,
+      "Ios18.gelu" : 13,
+      "Ios18.concat" : 1,
+      "Ios18.clip" : 5,
+      "Ios18.silu" : 5,
+      "Ios18.maxPool" : 1,
+      "Ios18.transpose" : 7,
+      "Ios18.pow" : 5,
+      "Ios18.sliceByIndex" : 6,
+      "Ios18.sqrt" : 5
+    },
+    "isUpdatable" : "0",
+    "stateSchema" : [
+
+    ],
+    "availability" : {
+      "macOS" : "15.0",
+      "tvOS" : "18.0",
+      "visionOS" : "2.0",
+      "watchOS" : "11.0",
+      "iOS" : "18.0",
+      "macCatalyst" : "18.0"
+    },
+    "computePrecision" : "Mixed (Float16, Int32)",
+    "modelType" : {
+      "name" : "MLModelType_mlProgram"
+    },
+    "inputSchema" : [
+      {
+        "hasShapeFlexibility" : "0",
+        "isOptional" : "0",
+        "dataType" : "Float16",
+        "formattedType" : "MultiArray (Float16 1 × 3 × 48 × 320)",
+        "shortDescription" : "",
+        "shape" : "[1, 3, 48, 320]",
+        "name" : "x",
+        "type" : "MultiArray"
+      }
+    ],
+    "defaultFunctionName" : "w320",
+    "generatedClassName" : "PaddleRec",
+    "userDefinedMetadata" : {
+
+    },
+    "method" : "predict"
+  }
+]

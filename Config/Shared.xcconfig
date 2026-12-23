@@ -1,0 +1,17 @@
+#include "Version.xcconfig"
+
+MACOSX_DEPLOYMENT_TARGET = 26.0
+// Apple silicon only.
+ARCHS = arm64
+ONLY_ACTIVE_ARCH = NO
+SWIFT_VERSION = 6.0
+SWIFT_STRICT_CONCURRENCY = complete
+// Automatic signing with your team. Releases are signed with Developer ID and notarized by the
+// Macloving release pipeline.
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = Apple Development
+DEVELOPMENT_TEAM =
+ENABLE_HARDENED_RUNTIME = YES
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+DEAD_CODE_STRIPPING = YES
+ENABLE_DEBUG_DYLIB = NO

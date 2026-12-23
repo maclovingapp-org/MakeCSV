@@ -1,0 +1,93 @@
+name: MakeCSV
+options:
+  bundleIdPrefix: com.macloving.makecsv
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  xcodeVersion: "27.0"
+  defaultConfig: Debug
+configFiles:
+  Debug: Config/Shared.xcconfig
+  Release: Config/Shared.xcconfig
+settings:
+  configs:
+    Debug:
+      SWIFT_OPTIMIZATION_LEVEL: -Onone
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+    Release:
+      SWIFT_OPTIMIZATION_LEVEL: -O
+      SWIFT_COMPILATION_MODE: wholemodule
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+packages:
+  MakeCSVKit:
+    path: Packages/MakeCSVKit
+  # Macloving updates (Sparkle feed from macloving.app), Report a Problem, the About window, onboarding.
+  MaclovingKit:
+    url: https://github.com/maclovingapp-org/macloving-kit
+    from: 1.0.0
+targets:
+  MakeCSV:
+    type: application
+    platform: macOS
+    sources:
+      - path: MakeCSV/App
+      - path: MakeCSV/Models
+      - path: MakeCSV/Views
+      - path: MakeCSV/Resources
+        excludes: ["AppIcon.icon", "AppIcon.icon/**", "Info.plist"]
+      - path: MakeCSV/Resources/AppIcon.icon
+        type: file
+        buildPhase: resources
+      - path: LICENSES.md
+        buildPhase: resources
+    dependencies:
+      - package: MakeCSVKit
+      - package: MaclovingKit
+      - package: MaclovingKit
+        product: MaclovingOnboarding
+    postBuildScripts:
+      # Macloving apps are Apple silicon only, and Sparkle's framework is Universal: this strips the Intel
+      # code from embedded frameworks and signs them again, before the app is signed.
+      - name: Thin Frameworks to arm64
+        script: '"$SRCROOT/Scripts/thin-frameworks.sh"'
+        basedOnDependencyAnalysis: false
+        showEnvVarsInLog: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.macloving.makecsv
+        PRODUCT_NAME: MakeCSV
+        INFOPLIST_FILE: MakeCSV/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/MakeCSV.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: YES
+        COMBINE_HIDPI_IMAGES: YES
+  MakeCSVTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: MakeCSVTests
+    dependencies:
+      - target: MakeCSV
+      - package: MakeCSVKit
+      - package: MaclovingKit
+        product: MaclovingOnboarding
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.macloving.makecsv.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/MakeCSV.app/Contents/MacOS/MakeCSV"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  MakeCSV:
+    build:
+      targets:
+        MakeCSV: all
+        MakeCSVTests: [test]
+    test:
+      targets:
+        - MakeCSVTests
+    run:
+      config: Debug
+    archive:
+      config: Release
