@@ -120,8 +120,8 @@ Pick the **MakeCSV** scheme, choose your own team under Signing & Capabilities, 
 
 - [Capture Duo](https://macloving.app/apps/captureduo): Record your screen and yourself, then edit or share it.
 - [ChatBase](https://macloving.app/apps/chatbase): Messenger and Instagram messages in one Mac window.
-- [ClipboardPop](https://macloving.app/apps/clipboardpop): A fast, private clipboard history in your menu bar.
-- [Laterly](https://macloving.app/apps/laterly): Save links to read later, and keep a clean copy of every article on your Mac.
+- [ClipboardPop](https://github.com/maclovingapp-org/ClipboardPop): A fast, private clipboard history in your menu bar.
+- [Laterly](https://github.com/maclovingapp-org/Laterly): Save links to read later, and keep a clean copy of every article on your Mac.
 
 See [all apps](https://macloving.app/apps).
 
