@@ -131,9 +131,11 @@ public struct ExtractedRow: Sendable, Hashable, Codable {
     public var cells: [Cell]
     /// Index of the image in the batch the row came from.
     public var sourceIndex: Int
+    /// The row's place in that image's own table, so edits can find it again after another merge.
+    public var sourceRow: Int
 
-    public init(cells: [Cell], sourceIndex: Int) {
-        self.cells = cells; self.sourceIndex = sourceIndex
+    public init(cells: [Cell], sourceIndex: Int, sourceRow: Int = 0) {
+        self.cells = cells; self.sourceIndex = sourceIndex; self.sourceRow = sourceRow
     }
 }
 
@@ -174,6 +176,7 @@ public struct ImageExtraction: Sendable {
 
 public enum MakeCSVError: LocalizedError, Sendable {
     case unreadableImage(URL)
+    case imageTooLarge(URL)
     case unreadableFile(URL, String)
     case nothingRecognized(URL)
     case invalidCSV(String)
@@ -182,6 +185,7 @@ public enum MakeCSVError: LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .unreadableImage(let url): "“\(url.lastPathComponent)” isn’t an image MakeCSV can read."
+        case .imageTooLarge(let url): "“\(url.lastPathComponent)” is too large to read. Crop it or save it smaller."
         case .unreadableFile(let url, let why): "“\(url.lastPathComponent)” couldn’t be read: \(why)"
         case .nothingRecognized(let url): "No text was found in “\(url.lastPathComponent)”."
         case .invalidCSV(let why): "The CSV file couldn’t be read: \(why)"

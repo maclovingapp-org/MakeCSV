@@ -69,8 +69,8 @@ public enum XLSXWriter {
             case "\"": out += "&quot;"
             case "\t", "\n", "\r": out.unicodeScalars.append(scalar)
             default:
-                // XML 1.0 forbids most control characters.
-                if scalar.value >= 0x20 { out.unicodeScalars.append(scalar) }
+                // XML 1.0 forbids most control characters and these two: Excel calls the whole workbook damaged.
+                if scalar.value >= 0x20, scalar.value != 0xFFFE, scalar.value != 0xFFFF { out.unicodeScalars.append(scalar) }
             }
         }
         return out

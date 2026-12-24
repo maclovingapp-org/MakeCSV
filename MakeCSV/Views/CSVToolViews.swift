@@ -20,7 +20,10 @@ final class CombineModel {
     var progress = 0.0
     var encoding: CSVEncoding = .utf8
 
-    func add(_ urls: [URL]) {
+    func add(_ urls: [URL]) { add(urls, to: plan?.inputs.map(\.url) ?? []) }
+
+    private func add(_ urls: [URL], to existing: [URL]) {
+        let previous = plan
         let files = urls.flatMap { url -> [URL] in
             var isDir: ObjCBool = false
             if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
@@ -29,7 +32,6 @@ final class CombineModel {
             }
             return isCSV(url) ? [url] : []
         }
-        let existing = plan?.inputs.map(\.url) ?? []
         let all = existing + files.filter { !existing.contains($0) }
         guard !all.isEmpty else {
             error = "Choose CSV files (.csv, .tsv or .txt)."
@@ -38,12 +40,7 @@ final class CombineModel {
         do {
             let fresh = try Combiner.plan(for: all)
             // Keep earlier mapping choices for files already in the list.
-            var merged = fresh
-            if let old = plan {
-                merged.removeDuplicateRows = old.removeDuplicateRows
-                merged.addSourceColumn = old.addSourceColumn
-            }
-            plan = merged
+            plan = previous.map(fresh.keepingChoices(from:)) ?? fresh
             error = nil
             result = nil
         } catch {
@@ -53,8 +50,7 @@ final class CombineModel {
 
     func remove(_ url: URL) {
         let rest = (plan?.inputs.map(\.url) ?? []).filter { $0 != url }
-        plan = nil
-        if !rest.isEmpty { add(rest) }
+        if rest.isEmpty { plan = nil } else { add([], to: rest) }
     }
 
     func choose() {
@@ -74,6 +70,8 @@ final class CombineModel {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         isWorking = true
         progress = 0
+        result = nil
+        error = nil
         let encoding = self.encoding
         Task.detached(priority: .userInitiated) {
             do {
@@ -83,6 +81,8 @@ final class CombineModel {
                 await MainActor.run {
                     self.isWorking = false
                     self.result = "Saved \(r.rowsWritten.formatted()) rows to “\(url.lastPathComponent)”" + (r.duplicatesRemoved > 0 ? ", \(r.duplicatesRemoved.formatted()) repeated rows removed." : ".")
+                    self.error = r.valuesWithoutColumn > 0
+                        ? "Some rows have more values than their file has columns. \(r.valuesWithoutColumn.formatted()) values were left out." : nil
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                 }
             } catch {
@@ -135,6 +135,8 @@ struct CombinePlanView: View {
     let plan: CombinePlan
 
     var body: some View {
+        // Worked out once per update: with many files and columns this is too much to repeat for every row.
+        let unmatched = unmatchedColumns
         VStack(spacing: 0) {
             Form {
                 SwiftUI.Section("Files") {
@@ -149,7 +151,7 @@ struct CombinePlanView: View {
                                     .help("Remove from the list")
                             }
                             ForEach(Array(input.headers.enumerated()), id: \.offset) { c, header in
-                                if isUnmatched(f, c) {
+                                if unmatched[f].contains(c) {
                                     let own = plan.ownColumn(file: f, column: c)
                                     Picker("“\(header)” goes to", selection: target(f, c)) {
                                         Text("Its own column").tag(ColumnTarget.own)
@@ -204,9 +206,17 @@ struct CombinePlanView: View {
         return plan.outputHeaders.enumerated().filter { used.contains($0.offset) }.map(\.element)
     }
 
-    func isUnmatched(_ f: Int, _ c: Int) -> Bool {
-        plan.unmatched.contains { $0.file == f && $0.column == c } || plan.inputs[f].mapping[c] == nil
-            || (plan.inputs[f].mapping[c].map { HeaderMatcher.normalize(plan.outputHeaders[$0]) != HeaderMatcher.normalize(plan.inputs[f].headers[c]) } ?? false)
+    /// For each file, the columns that need a choice: only that file has them, or they go elsewhere than their name says.
+    var unmatchedColumns: [Set<Int>] {
+        let output = plan.outputHeaders.map(HeaderMatcher.normalize)
+        var result = plan.inputs.map { input in
+            Set(input.mapping.indices.filter { c in
+                guard let target = input.mapping[c] else { return true }
+                return output[target] != HeaderMatcher.normalize(input.headers[c])
+            })
+        }
+        for (f, c) in plan.unmatched { result[f].insert(c) }
+        return result
     }
 
     func target(_ f: Int, _ c: Int) -> Binding<ColumnTarget> {
@@ -238,7 +248,12 @@ final class SplitModel {
     var isWorking = false
     var progress = 0.0
 
-    var rule: SplitRule { mode == .rows ? .rows(max(1, rowsPerFile)) : .bytes(Int(megabytes * 1_000_000)) }
+    private var counting: Task<Void, Never>?
+
+    /// Sizes are held between nothing and a petabyte: a longer number typed in the field doesn't fit an Int.
+    var rule: SplitRule {
+        mode == .rows ? .rows(max(1, rowsPerFile)) : .bytes(Int(min(max(0, megabytes), 1e9) * 1_000_000))
+    }
 
     func set(_ url: URL) {
         guard isCSV(url) else { error = "Choose a CSV file (.csv, .tsv or .txt)."; return }
@@ -259,15 +274,21 @@ final class SplitModel {
         guard let input else { return }
         let rule = self.rule
         preview = "Counting rows…"
-        Task.detached(priority: .userInitiated) {
+        // Counting reads the whole file: wait for typing to pause and stop the count it replaces.
+        counting?.cancel()
+        counting = Task.detached(priority: .userInitiated) {
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
             let text: String
             do {
                 let e = try Splitter.estimate(input, rule: rule)
                 text = "\(e.rows.formatted()) rows into \(e.parts.formatted()) file\(e.parts == 1 ? "" : "s"), each with the header row."
+            } catch is CancellationError {
+                return
             } catch {
                 text = error.localizedDescription
             }
-            await MainActor.run { if self.rule == rule { self.preview = text } }
+            await MainActor.run { if self.rule == rule, self.input == input { self.preview = text } }
         }
     }
 
@@ -282,6 +303,8 @@ final class SplitModel {
         guard panel.runModal() == .OK, let folder = panel.url else { return }
         isWorking = true
         progress = 0
+        result = nil
+        error = nil
         let rule = self.rule
         Task.detached(priority: .userInitiated) {
             do {
@@ -291,7 +314,8 @@ final class SplitModel {
                 await MainActor.run {
                     self.isWorking = false
                     self.result = "Saved \(r.files.count) files with \(r.rows.formatted()) rows."
-                    NSWorkspace.shared.activateFileViewerSelecting(r.files)
+                    // Finder stalls when asked to select thousands of files.
+                    NSWorkspace.shared.activateFileViewerSelecting(Array(r.files.prefix(200)))
                 }
             } catch {
                 await MainActor.run { self.isWorking = false; self.error = error.localizedDescription }

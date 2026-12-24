@@ -110,6 +110,8 @@ enum Recognizer {
     static func tileRects(width: Double, height: Double, side: Double, overlap: Double) -> [Tile] {
         func spans(_ length: Double) -> [(Double, Double, Double, Double)] {
             if length <= side { return [(0, length, 0, length)] }
+            // Very large text asks for more overlap than a tile holds; the step must stay positive.
+            let overlap = min(overlap, side / 2)
             let step = side - overlap
             let count = Int(ceil((length - overlap) / step))
             let realStep = (length - side) / Double(max(1, count - 1))

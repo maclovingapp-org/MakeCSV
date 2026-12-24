@@ -123,10 +123,56 @@ final class ResultGroup: Identifiable {
     var perImage: [ExtractedTable]
     var report = MergeReport()
     var name: String
+    /// The table before any review edits, to tell what the user changed.
+    private(set) var unedited: ExtractedTable
+    /// The user picked one file or a file per screenshot for this group.
+    var mergeChosen = false
 
     init(group: TableGroup, members: [Int], merge: Bool, choices: [FieldChoice], table: ExtractedTable, perImage: [ExtractedTable], name: String) {
         self.group = group; self.members = members; self.merge = merge; self.choices = choices
-        self.table = table; self.perImage = perImage; self.name = name
+        self.table = table; self.perImage = perImage; self.name = name; self.unedited = table
+    }
+
+    /// Takes over a newer reading of the same group (more screenshots, a retry) and keeps what the user did:
+    /// edited cells, field choices and the output choice.
+    func update(from new: ResultGroup) {
+        struct Place: Hashable { var source: Int, row: Int, column: Int }
+        var edits: [Place: (before: Cell, after: Cell)] = [:]
+        for (row, old) in zip(table.rows, unedited.rows) where row != old {
+            for (c, cell) in row.cells.enumerated() where c < old.cells.count && cell != old.cells[c] {
+                edits[Place(source: row.sourceIndex, row: row.sourceRow, column: c)] = (old.cells[c], cell)
+            }
+        }
+        unedited = new.table
+        var merged = new.table
+        if !edits.isEmpty {
+            for r in merged.rows.indices {
+                let row = merged.rows[r]
+                for c in row.cells.indices {
+                    guard let edit = edits[Place(source: row.sourceIndex, row: row.sourceRow, column: c)] else { continue }
+                    // A screenshot read again may say something else now; an edit only applies to what it corrected.
+                    if edit.after.flags.contains(.edited) || edit.before.text == row.cells[c].text { merged.rows[r].cells[c] = edit.after }
+                }
+            }
+        }
+        table = merged
+        if choices.count == new.choices.count {
+            choices = zip(choices, new.choices).map { mine, detected in
+                var c = mine
+                if mine.name == mine.detectedName { c.name = detected.detectedName }
+                c.detectedName = detected.detectedName
+                return c
+            }
+        } else {
+            choices = new.choices
+        }
+        if !mergeChosen { merge = new.merge }
+        group = new.group
+        members = new.members
+        perImage = new.perImage
+        report = new.report
+        templateName = templateName ?? new.templateName
+        reviewedFields = reviewedFields || new.reviewedFields
     }
 
     var keptCount: Int { choices.filter(\.keep).count }
@@ -155,7 +201,9 @@ final class AppModel {
     var reviewing: ResultGroup?
     var fieldReview: ResultGroup?
     private var runTask: Task<Void, Never>?
-    private var retryQueued = false
+    private var startQueued = false
+    /// Which run events belong to. A stopped run keeps going for a moment; what it still reports is ignored.
+    private var runID = 0
 
     var doneCount: Int { queue.filter { $0.status == .done }.count }
     var failedCount: Int { queue.filter { if case .failed = $0.status { true } else { false } }.count }
@@ -176,7 +224,7 @@ final class AppModel {
         } else {
             notice = nil
         }
-        if !fresh.isEmpty, !isRunning { start() }
+        if !fresh.isEmpty { startWhenFree() }
     }
 
     func presentOpenPanel() {
@@ -209,18 +257,23 @@ final class AppModel {
         let items = pending.map { queue[$0].item }
         let options = settings.options
         let indexMap = pending
+        runID += 1
+        let run = runID
         runTask = Task { [weak self] in
             await BatchExtractor.run(items, options: options) { event in
-                Task { @MainActor in self?.handle(event, indexMap: indexMap) }
+                Task { @MainActor in
+                    guard let self, self.runID == run else { return }
+                    self.handle(event, indexMap: indexMap)
+                }
             }
             await MainActor.run {
-                guard let self else { return }
+                guard let self, self.runID == run else { return }
                 self.isRunning = false
                 if let s = self.startedAt { self.finishedIn = Date().timeIntervalSince(s) }
                 self.buildResults()
-                // Screenshots retried while this run was busy start now.
-                if self.retryQueued {
-                    self.retryQueued = false
+                // Screenshots added or retried while this run was busy start now.
+                if self.startQueued {
+                    self.startQueued = false
                     self.start()
                 }
             }
@@ -236,7 +289,7 @@ final class AppModel {
         guard let i = queue.firstIndex(where: { $0.id == id }) else { return }
         queue[i].status = .waiting
         queue[i].extraction = nil
-        restartForRetry()
+        startWhenFree()
     }
 
     /// Reads every failed screenshot again.
@@ -247,21 +300,26 @@ final class AppModel {
                 queue[i].extraction = nil
             }
         }
-        restartForRetry()
+        startWhenFree()
     }
 
-    private func restartForRetry() {
-        if isRunning { retryQueued = true } else { start() }
+    private func startWhenFree() {
+        if isRunning { startQueued = true } else { start() }
     }
 
     func cancel() {
+        guard isRunning else { return }
         runTask?.cancel()
         runTask = nil
+        runID += 1
         isRunning = false
+        startQueued = false
         for i in queue.indices where queue[i].status == .reading { queue[i].status = .waiting }
+        if let startedAt { finishedIn = Date().timeIntervalSince(startedAt) }
+        buildResults()
     }
 
-    private func handle(_ event: BatchEvent, indexMap: [Int]) {
+    func handle(_ event: BatchEvent, indexMap: [Int]) {
         switch event {
         case .started(let i):
             guard indexMap.indices.contains(i), queue.indices.contains(indexMap[i]) else { return }
@@ -276,7 +334,8 @@ final class AppModel {
         }
     }
 
-    /// Groups finished images by table layout and builds each output.
+    /// Groups finished images by table layout and builds each output. Results already on screen are updated in
+    /// place, so review edits and field choices survive adding or retrying screenshots.
     func buildResults() {
         let done = queue.indices.filter { queue[$0].extraction != nil }
         let tables = done.map { queue[$0].extraction!.table }
@@ -286,7 +345,7 @@ final class AppModel {
             let members = g.memberIndexes.map { done[$0] }
             let memberTables = g.memberIndexes.map { i -> ExtractedTable in
                 var t = tables[i]
-                t.rows = t.rows.map { var r = $0; r.sourceIndex = done[i]; return r }
+                t.rows = t.rows.enumerated().map { var r = $1; r.sourceIndex = done[i]; r.sourceRow = $0; return r }
                 return t
             }
             let merge = settings.output != .perImage
@@ -299,19 +358,32 @@ final class AppModel {
             result.report = report
             result.templateName = template?.name
             result.reviewedFields = template != nil
-            built.append(result)
+            if let existing = results.first(where: { old in
+                old.members.contains(where: members.contains) && !built.contains { $0 === old }
+                    && old.table.headers.count == merged.headers.count && old.group.kind == g.kind
+            }) {
+                existing.update(from: result)
+                built.append(existing)
+            } else {
+                built.append(result)
+            }
         }
         results = built
     }
 
     func setMerge(_ group: ResultGroup, _ merge: Bool) {
         group.merge = merge
+        group.mergeChosen = true
     }
 
     func saveTemplate(for group: ResultGroup) {
         guard group.rememberChoices else { return }
         let name = group.templateName ?? group.choices.filter(\.keep).prefix(3).map(\.name).joined(separator: ", ")
-        try? templates.save(FieldTemplate(signature: group.group.signature, name: name, fields: group.choices))
+        do {
+            try templates.save(FieldTemplate(signature: group.group.signature, name: name, fields: group.choices))
+        } catch {
+            notice = "Couldn’t save these field choices for next time: \(error.localizedDescription)"
+        }
         group.templateName = name
     }
 
@@ -326,8 +398,7 @@ final class AppModel {
             panel.canCreateDirectories = true
             panel.message = "Save \(group.table.rows.count) rows as \(format.shortTitle)."
             guard panel.runModal() == .OK, let url = panel.url else { return }
-            write(group.table, choices: group.choices, format: format, to: url)
-            NSWorkspace.shared.activateFileViewerSelecting([url])
+            reveal(write([(group.table, group.choices, url)], format: format))
         } else {
             let panel = NSOpenPanel()
             panel.canChooseDirectories = true
@@ -336,20 +407,7 @@ final class AppModel {
             panel.prompt = "Save Here"
             panel.message = "Choose a folder for \(group.perImage.count) files, one per screenshot."
             guard panel.runModal() == .OK, let folder = panel.url else { return }
-            var written: [URL] = []
-            for (k, table) in group.perImage.enumerated() {
-                // Apply the review's edits: rows from this image in the reviewed table.
-                var edited = table
-                let source = group.members[k]
-                let reviewedRows = group.table.rows.filter { $0.sourceIndex == source }
-                if !reviewedRows.isEmpty { edited.rows = reviewedRows }
-                let name = queue[source].item.url.deletingPathExtension().lastPathComponent
-                    + (queue[source].item.pageIndex > 0 ? "-page-\(queue[source].item.pageIndex + 1)" : "")
-                let url = uniqueURL(folder.appendingPathComponent(name).appendingPathExtension(format.fileExtension))
-                write(edited, choices: group.choices, format: format, to: url)
-                written.append(url)
-            }
-            NSWorkspace.shared.activateFileViewerSelecting(written)
+            reveal(export([group], to: folder))
         }
     }
 
@@ -361,26 +419,40 @@ final class AppModel {
         panel.prompt = "Save Here"
         panel.message = "Choose a folder for all results."
         guard panel.runModal() == .OK, let folder = panel.url else { return }
-        var written: [URL] = []
-        for group in results {
+        reveal(export(results, to: folder))
+    }
+
+    private func reveal(_ files: [URL]) {
+        if !files.isEmpty { NSWorkspace.shared.activateFileViewerSelecting(files) }
+    }
+
+    /// Writes groups into a folder, never over an existing file. Returns the files that were saved.
+    func export(_ groups: [ResultGroup], to folder: URL) -> [URL] {
+        let format = settings.format
+        var files: [(ExtractedTable, [FieldChoice], URL)] = []
+        var taken = Set<String>()
+        func add(_ table: ExtractedTable, _ group: ResultGroup, name: String) {
+            files.append((table, group.choices, uniqueURL(folder.appendingPathComponent(name + "." + format.fileExtension), taken: &taken)))
+        }
+        for group in groups {
             if group.merge || group.members.count == 1 {
-                let url = uniqueURL(folder.appendingPathComponent(group.name).appendingPathExtension(settings.format.fileExtension))
-                write(group.table, choices: group.choices, format: settings.format, to: url)
-                written.append(url)
+                add(group.table, group, name: group.name)
             } else {
                 for (k, table) in group.perImage.enumerated() {
+                    // Apply the review's edits: rows from this image in the reviewed table.
                     var edited = table
                     let source = group.members[k]
-                    let reviewedRows = group.table.rows.filter { $0.sourceIndex == source }
-                    if !reviewedRows.isEmpty { edited.rows = reviewedRows }
-                    let url = uniqueURL(folder.appendingPathComponent(queue[source].item.url.deletingPathExtension().lastPathComponent)
-                        .appendingPathExtension(settings.format.fileExtension))
-                    write(edited, choices: group.choices, format: settings.format, to: url)
-                    written.append(url)
+                    var reviewed: [Int: ExtractedRow] = [:]
+                    for row in group.table.rows where row.sourceIndex == source { reviewed[row.sourceRow] = row }
+                    // Rows the merge dropped as overlap still belong to this screenshot's own file.
+                    edited.rows = table.rows.map { reviewed[$0.sourceRow] ?? $0 }
+                    let item = queue[source].item
+                    add(edited, group, name: item.url.deletingPathExtension().lastPathComponent
+                        + (item.pageIndex > 0 ? "-page-\(item.pageIndex + 1)" : ""))
                 }
             }
         }
-        NSWorkspace.shared.activateFileViewerSelecting(written)
+        return write(files, format: format)
     }
 
     // MARK: Pasting into spreadsheets
@@ -406,25 +478,34 @@ final class AppModel {
         notice = "Copied \(n) row\(n == 1 ? "" : "s"). In the new Google Sheet, click cell A1 and press ⌘V."
     }
 
-    private func write(_ table: ExtractedTable, choices: [FieldChoice], format: ExportFormat, to url: URL) {
-        let out = table.exportRows(choices: choices)
-        do {
-            try Exporter.data(headers: out.headers, rows: out.rows, format: format).write(to: url, options: .atomic)
-            notice = nil
-        } catch {
-            notice = "Couldn’t save “\(url.lastPathComponent)”: \(error.localizedDescription)"
+    /// Saves each table and returns the files that were written. Any failure stays on screen, however many
+    /// files after it were fine.
+    private func write(_ files: [(table: ExtractedTable, choices: [FieldChoice], url: URL)], format: ExportFormat) -> [URL] {
+        var written: [URL] = []
+        var failures: [String] = []
+        for file in files {
+            let out = file.table.exportRows(choices: file.choices)
+            do {
+                try Exporter.data(headers: out.headers, rows: out.rows, format: format).write(to: file.url, options: .atomic)
+                written.append(file.url)
+            } catch {
+                failures.append("Couldn’t save “\(file.url.lastPathComponent)”: \(error.localizedDescription)")
+            }
         }
+        notice = failures.first.map { failures.count == 1 ? $0 : "\($0) \(failures.count - 1) more couldn’t be saved either." }
+        return written
     }
 
-    private func uniqueURL(_ url: URL) -> URL {
+    private func uniqueURL(_ url: URL, taken: inout Set<String>) -> URL {
         var candidate = url
         var n = 2
-        while FileManager.default.fileExists(atPath: candidate.path) {
+        while taken.contains(candidate.path.lowercased()) || FileManager.default.fileExists(atPath: candidate.path) {
             candidate = url.deletingLastPathComponent()
                 .appendingPathComponent("\(url.deletingPathExtension().lastPathComponent) \(n)")
                 .appendingPathExtension(url.pathExtension)
             n += 1
         }
+        taken.insert(candidate.path.lowercased())
         return candidate
     }
 

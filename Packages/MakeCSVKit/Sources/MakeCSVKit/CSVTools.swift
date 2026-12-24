@@ -28,12 +28,15 @@ public struct CombinePlan: Sendable, Hashable {
 
     /// Source columns that matched no other file's column by name. Shown to the user to map or drop.
     public var unmatched: [(file: Int, column: Int)] {
+        guard inputs.count > 1 else { return [] }
+        var filesUsing: [Int: Int] = [:]
+        for input in inputs {
+            for target in Set(input.mapping.compactMap { $0 }) { filesUsing[target, default: 0] += 1 }
+        }
         var result: [(Int, Int)] = []
         for (f, input) in inputs.enumerated() {
             for (c, target) in input.mapping.enumerated() {
-                guard let target else { continue }
-                let usedBy = inputs.filter { $0.mapping.contains(target) }.count
-                if usedBy == 1, inputs.count > 1 { result.append((f, c)) }
+                if let target, filesUsing[target] == 1 { result.append((f, c)) }
             }
         }
         return result
@@ -58,6 +61,27 @@ public struct CombinePlan: Sendable, Hashable {
         }
     }
 
+    /// Carries over what the user chose in an earlier plan for files that are in both: left-out columns, columns
+    /// sent to another one, and the options.
+    public func keepingChoices(from old: CombinePlan) -> CombinePlan {
+        var plan = self
+        plan.removeDuplicateRows = old.removeDuplicateRows
+        plan.addSourceColumn = old.addSourceColumn
+        let normalizedOutput = outputHeaders.map(HeaderMatcher.normalize)
+        for f in plan.inputs.indices {
+            guard let before = old.inputs.first(where: { $0.url == plan.inputs[f].url }),
+                  before.headers == plan.inputs[f].headers else { continue }
+            for (c, target) in before.mapping.enumerated() {
+                guard let target else { plan.inputs[f].mapping[c] = nil; continue }
+                let name = HeaderMatcher.normalize(old.outputHeaders[target])
+                guard name != HeaderMatcher.normalize(before.headers[c]),
+                      let now = normalizedOutput.firstIndex(of: name) else { continue }
+                plan.inputs[f].mapping[c] = now
+            }
+        }
+        return plan
+    }
+
     public static func == (a: CombinePlan, b: CombinePlan) -> Bool {
         a.outputHeaders == b.outputHeaders && a.inputs == b.inputs && a.removeDuplicateRows == b.removeDuplicateRows && a.addSourceColumn == b.addSourceColumn
     }
@@ -69,6 +93,7 @@ public enum Combiner {
     /// Reads each file's header row and matches columns by normalized name; new names become new output columns.
     public static func plan(for urls: [URL]) throws -> CombinePlan {
         var output: [String] = []
+        var normalizedOutput: [String] = []
         var inputs: [CombineInput] = []
         for url in urls {
             let reader = try CSVReader(url: url)
@@ -76,12 +101,16 @@ public enum Combiner {
             var mapping: [Int?] = []
             var usedInThisFile = Set<Int>()
             for h in headers {
-                if let i = output.indices.first(where: { !usedInThisFile.contains($0) && HeaderMatcher.matches(output[$0], h) }) {
+                let name = HeaderMatcher.normalize(h)
+                if let i = output.indices.first(where: {
+                    !usedInThisFile.contains($0) && HeaderMatcher.matches(output[$0], normalized: normalizedOutput[$0], h, normalized: name)
+                }) {
                     mapping.append(i)
                     usedInThisFile.insert(i)
-                    if output[i].hasSuffix("…") && !h.hasSuffix("…") { output[i] = h }
+                    if output[i].hasSuffix("…") && !h.hasSuffix("…") { output[i] = h; normalizedOutput[i] = name }
                 } else {
                     output.append(h)
+                    normalizedOutput.append(name)
                     mapping.append(output.count - 1)
                     usedInThisFile.insert(output.count - 1)
                 }
@@ -94,6 +123,8 @@ public enum Combiner {
     public struct Result: Sendable {
         public var rowsWritten: Int
         public var duplicatesRemoved: Int
+        /// Values in rows that have more fields than their file's header row, so no column to go to.
+        public var valuesWithoutColumn: Int
     }
 
     /// Streams every file into one output. Memory stays flat for files of any size (duplicate removal keeps a
@@ -115,30 +146,31 @@ public enum Combiner {
         let liveColumns = headers.indices.filter { usedColumns.contains($0) }
         headers = liveColumns.map { headers[$0] }
         if plan.addSourceColumn { headers.append("Source file") }
-        try handle.write(contentsOf: Data(writer.record(headers).utf8))
+        var pending: [UInt8] = []
+        writer.append(record: headers, to: &pending)
 
         let totalBytes = plan.inputs.reduce(0.0) { $0 + Double((try? $1.url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
         var doneBytes = 0.0
         var seen = Set<Int>()
-        var written = 0, duplicates = 0
-        var pending = Data()
+        var written = 0, duplicates = 0, withoutColumn = 0
         for input in plan.inputs {
             let reader = try CSVReader(url: input.url)
-            _ = try reader.next()
+            _ = try reader.nextFields()
             let position = Dictionary(uniqueKeysWithValues: liveColumns.enumerated().map { ($1, $0) })
-            while let record = try reader.next() {
-                if record.fields.count == 1 && record.fields[0].isEmpty { continue }
+            let places = input.mapping.map { $0.flatMap { position[$0] } }
+            while let (fields, byteCount) = try reader.nextFields() {
+                doneBytes += Double(byteCount)
+                if fields.count == 1 && fields[0].isEmpty { continue }
                 var row = [String](repeating: "", count: liveColumns.count)
-                for (c, value) in record.fields.enumerated() where c < input.mapping.count {
-                    if let target = input.mapping[c], let p = position[target] { row[p] = value }
+                for (c, value) in fields.enumerated() where !value.isEmpty {
+                    if c >= places.count { withoutColumn += 1 } else if let p = places[c] { row[p] = value }
                 }
                 if plan.removeDuplicateRows {
                     guard seen.insert(row.hashValue).inserted else { duplicates += 1; continue }
                 }
                 if plan.addSourceColumn { row.append(input.url.lastPathComponent) }
-                pending.append(Data(writer.record(row).utf8))
+                writer.append(record: row, to: &pending)
                 written += 1
-                doneBytes += Double(record.raw.count)
                 if pending.count > 1 << 20 {
                     try handle.write(contentsOf: pending)
                     pending.removeAll(keepingCapacity: true)
@@ -155,7 +187,7 @@ public enum Combiner {
             try FileManager.default.moveItem(at: temporary, to: output)
         }
         progress?(1)
-        return Result(rowsWritten: written, duplicatesRemoved: duplicates)
+        return Result(rowsWritten: written, duplicatesRemoved: duplicates, valuesWithoutColumn: withoutColumn)
     }
 }
 
@@ -176,24 +208,24 @@ public enum Splitter {
 
     /// Splits a CSV file of any size, streaming. Every part starts with the header row and keeps each record's
     /// original bytes, so joining the parts (minus repeated headers) gives back the original exactly.
+    /// Never replaces a file: when the folder already has parts with this name, the new ones get another number.
+    /// If anything fails, the parts written so far are removed.
     public static func split(_ input: URL, rule: SplitRule, into folder: URL, baseName: String? = nil,
                              progress: (@Sendable (Double) -> Void)? = nil) throws -> Result {
         let reader = try CSVReader(url: input)
-        guard let header = try reader.next() else { throw MakeCSVError.invalidCSV("“\(input.lastPathComponent)” is empty.") }
-        var headerBytes = header.raw
-        if !(headerBytes.last == UInt8(ascii: "\n") || headerBytes.last == UInt8(ascii: "\r")) { headerBytes.append(contentsOf: [13, 10]) }
-        let bom = reader.hasBOM ? Data([0xEF, 0xBB, 0xBF]) : Data()
-        let base = baseName ?? input.deletingPathExtension().lastPathComponent
+        guard let header = try reader.nextRaw() else { throw MakeCSVError.invalidCSV("“\(input.lastPathComponent)” is empty.") }
+        let prefix = partHeader(header, hasBOM: reader.hasBOM)
         let total = Double((try? input.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
 
-        if case .bytes(let limit) = rule, limit <= bom.count + headerBytes.count {
+        if case .bytes(let limit) = rule, limit <= prefix.count {
             throw MakeCSVError.invalidCSV("the size limit is smaller than the header row.")
         }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let base = try freeBaseName(baseName ?? input.deletingPathExtension().lastPathComponent, in: folder)
 
         var files: [URL] = []
         var handle: FileHandle?
-        var buffer = Data()
+        var buffer: [UInt8] = []
         var rowsInPart = 0, bytesInPart = 0, totalRows = 0, done = 0.0
 
         func flush() throws {
@@ -202,59 +234,84 @@ public enum Splitter {
         func startPart() throws {
             try flush()
             try handle?.close()
-            let url = folder.appendingPathComponent(String(format: "%@-part-%03d.csv", base, files.count + 1))
-            FileManager.default.createFile(atPath: url.path, contents: nil)
-            handle = try FileHandle(forWritingTo: url)
+            handle = nil
+            let url = folder.appendingPathComponent("\(base)-part-\(String(format: "%03d", files.count + 1)).csv")
+            try Data().write(to: url, options: .withoutOverwriting)
             files.append(url)
-            buffer.append(bom)
-            buffer.append(headerBytes)
+            handle = try FileHandle(forWritingTo: url)
+            buffer.append(contentsOf: prefix)
             rowsInPart = 0
-            bytesInPart = bom.count + headerBytes.count
+            bytesInPart = prefix.count
         }
 
-        try startPart()
-        while var record = try reader.next() {
-            if !(record.raw.last == UInt8(ascii: "\n") || record.raw.last == UInt8(ascii: "\r")) {
-                if record.raw.isEmpty { break }
-                record.raw.append(contentsOf: [13, 10])
+        do {
+            try startPart()
+            while let raw = try reader.nextRaw() {
+                let ending = missingLineEnding(raw)
+                if needsNewPart(rule, rows: rowsInPart, bytes: bytesInPart, adding: raw.count + ending.count) { try startPart() }
+                buffer.append(contentsOf: raw)
+                buffer.append(contentsOf: ending)
+                rowsInPart += 1
+                bytesInPart += raw.count + ending.count
+                totalRows += 1
+                done += Double(raw.count)
+                if buffer.count > 1 << 20 {
+                    try flush()
+                    if total > 0 { progress?(min(1, done / total)) }
+                }
             }
-            let needsNew: Bool
-            switch rule {
-            case .rows(let n): needsNew = rowsInPart >= max(1, n)
-            case .bytes(let limit): needsNew = rowsInPart > 0 && bytesInPart + record.raw.count > limit
-            }
-            if needsNew { try startPart() }
-            buffer.append(record.raw)
-            rowsInPart += 1
-            bytesInPart += record.raw.count
-            totalRows += 1
-            done += Double(record.raw.count)
-            if buffer.count > 1 << 20 {
-                try flush()
-                if total > 0 { progress?(min(1, done / total)) }
-            }
+            try flush()
+            try handle?.close()
+        } catch {
+            try? handle?.close()
+            for url in files { try? FileManager.default.removeItem(at: url) }
+            throw error
         }
-        try flush()
-        try handle?.close()
         progress?(1)
         return Result(files: files, rows: totalRows)
     }
 
-    /// How many parts a rule would make, without writing anything. For the preview in the Split view.
+    /// What every part starts with.
+    private static func partHeader(_ header: ArraySlice<UInt8>, hasBOM: Bool) -> [UInt8] {
+        (hasBOM ? [0xEF, 0xBB, 0xBF] : []) + header + missingLineEnding(header)
+    }
+
+    private static func missingLineEnding(_ raw: ArraySlice<UInt8>) -> [UInt8] {
+        raw.last == 0x0A || raw.last == 0x0D ? [] : [0x0D, 0x0A]
+    }
+
+    private static func needsNewPart(_ rule: SplitRule, rows: Int, bytes: Int, adding: Int) -> Bool {
+        switch rule {
+        case .rows(let n): rows >= max(1, n)
+        case .bytes(let limit): rows > 0 && bytes + adding > limit
+        }
+    }
+
+    /// `base`, or `base 2`, `base 3`… when the folder already has parts with that name.
+    private static func freeBaseName(_ base: String, in folder: URL) throws -> String {
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        func taken(_ name: String) -> Bool {
+            names.contains { $0.range(of: "\(name)-part-", options: [.anchored, .caseInsensitive]) != nil }
+        }
+        var candidate = base
+        var n = 2
+        while taken(candidate) { candidate = "\(base) \(n)"; n += 1 }
+        return candidate
+    }
+
+    /// How many parts a rule would make, without writing anything. For the preview in the Split view. Stops with
+    /// CancellationError when its task is cancelled.
     public static func estimate(_ input: URL, rule: SplitRule) throws -> (rows: Int, parts: Int) {
         let reader = try CSVReader(url: input)
-        guard let header = try reader.next() else { return (0, 0) }
-        var rows = 0, parts = 1, inPart = 0, bytes = header.raw.count
-        while let r = try reader.next() {
-            if r.raw.isEmpty { break }
-            switch rule {
-            case .rows(let n):
-                if inPart >= max(1, n) { parts += 1; inPart = 0 }
-            case .bytes(let limit):
-                if inPart > 0 && bytes + r.raw.count > limit { parts += 1; inPart = 0; bytes = header.raw.count }
-            }
+        guard let header = try reader.nextRaw() else { return (0, 0) }
+        let prefix = partHeader(header, hasBOM: reader.hasBOM).count
+        var rows = 0, parts = 1, inPart = 0, bytes = prefix
+        while let raw = try reader.nextRaw() {
+            if rows % 4096 == 0 { try Task.checkCancellation() }
+            let size = raw.count + missingLineEnding(raw).count
+            if needsNewPart(rule, rows: inPart, bytes: bytes, adding: size) { parts += 1; inPart = 0; bytes = prefix }
             inPart += 1
-            bytes += r.raw.count
+            bytes += size
             rows += 1
         }
         return (rows, rows == 0 ? 0 : parts)

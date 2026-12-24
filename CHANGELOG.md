@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.2] — 2026-12-24
+
+- Corrections you made in review are kept when you add another screenshot.
+- Split no longer overwrites files that are already there.
+- MakeCSV tells you when a file couldn't be read fully or an export failed.
+- UTF-16 files, sideways PDF pages and rotated photos are read correctly.
+- Splitting and combining very large files is much faster and uses far less memory.
+
 ## [2.1.1] — 2026-12-19
 
 - Combine no longer empties a CSV when you save over one of the files you're combining.

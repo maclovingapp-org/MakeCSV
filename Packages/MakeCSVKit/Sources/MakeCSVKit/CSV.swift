@@ -10,7 +10,11 @@ public enum HeaderMatcher {
 
     /// True when two headers name the same field. A truncated header ("Last Acti…") matches its full name.
     public static func matches(_ a: String, _ b: String) -> Bool {
-        let na = normalize(a), nb = normalize(b)
+        matches(a, normalized: normalize(a), b, normalized: normalize(b))
+    }
+
+    /// The same comparison with both names already normalized, for matching many columns.
+    static func matches(_ a: String, normalized na: String, _ b: String, normalized nb: String) -> Bool {
         if na == nb { return !na.isEmpty }
         let aCut = a.hasSuffix("…"), bCut = b.hasSuffix("…")
         if aCut, na.count >= 3, nb.hasPrefix(na) { return true }
@@ -32,29 +36,63 @@ public struct CSVWriter {
     public init(delimiter: Character = ",") { self.delimiter = delimiter }
 
     public func field(_ value: String) -> String {
-        // "\r\n" is one Character in Swift, so check scalars for line breaks.
-        let needsQuotes = value.contains(delimiter) || value.contains("\"")
-            || value.unicodeScalars.contains { $0 == "\n" || $0 == "\r" }
-            || value.hasPrefix(" ") || value.hasSuffix(" ")
-        guard needsQuotes else { return value }
-        return "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        var out: [UInt8] = []
+        append(field: value, to: &out)
+        return String(decoding: out, as: UTF8.self)
     }
 
     public func record(_ fields: [String]) -> String {
-        fields.map(field).joined(separator: String(delimiter)) + lineEnding
+        var out: [UInt8] = []
+        append(record: fields, to: &out)
+        return String(decoding: out, as: UTF8.self)
+    }
+
+    public func append(record fields: [String], to out: inout [UInt8]) {
+        for (i, value) in fields.enumerated() {
+            if i > 0 { out.append(contentsOf: delimiter.utf8) }
+            append(field: value, to: &out)
+        }
+        out.append(contentsOf: lineEnding.utf8)
+    }
+
+    /// Works on bytes, as readers do: Swift joins a comma or quote with a following accent into one Character,
+    /// and comparing Characters would miss it.
+    func append(field value: String, to out: inout [UInt8]) {
+        let quote = UInt8(ascii: "\""), space = UInt8(ascii: " ")
+        let separator = delimiter.asciiValue
+        var value = value
+        value.withUTF8 { bytes in
+            guard let first = bytes.first, let last = bytes.last else { return }
+            var needsQuotes = first == space || last == space
+            var hasQuote = false
+            for b in bytes {
+                if b == quote { hasQuote = true }
+                if b == separator || b == 0x0A || b == 0x0D { needsQuotes = true }
+            }
+            guard needsQuotes || hasQuote else { out.append(contentsOf: bytes); return }
+            out.append(quote)
+            if hasQuote {
+                for b in bytes {
+                    if b == quote { out.append(quote) }
+                    out.append(b)
+                }
+            } else {
+                out.append(contentsOf: bytes)
+            }
+            out.append(quote)
+        }
     }
 
     public func document(headers: [String], rows: [[String]], encoding: CSVEncoding = .utf8) -> Data {
-        var s = record(headers)
-        for row in rows { s += record(row) }
-        var data = encoding == .utf8BOM ? Data([0xEF, 0xBB, 0xBF]) : Data()
-        data.append(Data(s.utf8))
-        return data
+        var out: [UInt8] = encoding == .utf8BOM ? [0xEF, 0xBB, 0xBF] : []
+        append(record: headers, to: &out)
+        for row in rows { append(record: row, to: &out) }
+        return Data(out)
     }
 }
 
 /// A streaming RFC 4180 reader for CSV files of any size. Keeps each record's original bytes so splitting
-/// reproduces the file exactly.
+/// reproduces the file exactly. UTF-16 files (Excel's "Unicode Text") are converted to UTF-8 as they are read.
 public final class CSVReader {
     public struct Record {
         public var fields: [String]
@@ -62,22 +100,45 @@ public final class CSVReader {
         public var raw: Data
     }
 
+    /// A record this long is a stray quote that swallows the rest of the file, not data. Without a limit, reading
+    /// would load the whole file into memory.
+    static let maxRecordBytes = 256 << 20
+
     public let url: URL
     public private(set) var delimiter: UInt8 = UInt8(ascii: ",")
     public private(set) var hasBOM = false
     private let handle: FileHandle
-    private var buffer = Data()
+    private var buffer: [UInt8] = []
     private var position = 0
     private var eof = false
     private let chunkSize = 4 << 20
+
+    private enum UTF16Order { case little, big }
+    private var utf16: UTF16Order?
+    /// Bytes of a UTF-16 character whose other half is in the next chunk.
+    private var carry: [UInt8] = []
+
+    /// The current record's fields, as offsets from its start. `quoted` fields still have their quotes.
+    private struct FieldRange { var start: Int, end: Int, quoted: Bool }
+    private var ranges: [FieldRange] = []
+    private var recordStart = 0
+    private var recordLength = 0
 
     public init(url: URL, delimiter: Character? = nil) throws {
         self.url = url
         do { handle = try FileHandle(forReadingFrom: url) } catch {
             throw MakeCSVError.unreadableFile(url, error.localizedDescription)
         }
-        fill()
-        if buffer.starts(with: [0xEF, 0xBB, 0xBF]) { hasBOM = true; position = 3 }
+        try fill()
+        if buffer.starts(with: [0xEF, 0xBB, 0xBF]) {
+            hasBOM = true; position = 3
+        } else if buffer.starts(with: [0xFF, 0xFE]) || buffer.starts(with: [0xFE, 0xFF]) {
+            utf16 = buffer[0] == 0xFF ? .little : .big
+            hasBOM = true
+            let first = Array(buffer[2...])
+            buffer = []
+            appendUTF16(first)
+        }
         if let delimiter, let ascii = delimiter.asciiValue {
             self.delimiter = ascii
         } else {
@@ -87,85 +148,166 @@ public final class CSVReader {
 
     deinit { try? handle.close() }
 
-    static func sniff(_ data: Data) -> UInt8 {
-        // Count candidates in the first line, outside quotes.
-        var counts: [UInt8: Int] = [UInt8(ascii: ","): 0, UInt8(ascii: ";"): 0, UInt8(ascii: "\t"): 0, UInt8(ascii: "|"): 0]
+    static func sniff(_ data: ArraySlice<UInt8>) -> UInt8 {
+        // Count candidates in the first line, outside quotes. A tie goes to the first in this list.
+        let candidates = [UInt8(ascii: ","), UInt8(ascii: ";"), UInt8(ascii: "\t"), UInt8(ascii: "|")]
+        var counts = [0, 0, 0, 0]
         var quoted = false
         for b in data.prefix(64 * 1024) {
             if b == UInt8(ascii: "\"") { quoted.toggle() }
             if !quoted, b == UInt8(ascii: "\n") { break }
-            if !quoted, counts[b] != nil { counts[b]! += 1 }
+            if !quoted, let i = candidates.firstIndex(of: b) { counts[i] += 1 }
         }
-        return counts.max { a, b in a.value < b.value || (a.value == b.value && b.key == UInt8(ascii: ",")) }.flatMap { $0.value > 0 ? $0.key : nil } ?? UInt8(ascii: ",")
+        let most = counts.max() ?? 0
+        return most > 0 ? candidates[counts.firstIndex(of: most)!] : candidates[0]
     }
 
-    private func fill() {
+    /// Reads the next chunk. A read error is an error, never the end of the file: rows would be lost silently.
+    private func fill() throws {
         guard !eof else { return }
         if position > 0 && position >= buffer.count / 2 {
-            buffer.removeSubrange(buffer.startIndex..<(buffer.startIndex + position))
+            buffer.removeSubrange(0..<position)
             position = 0
         }
-        if let chunk = try? handle.read(upToCount: chunkSize), !chunk.isEmpty {
-            buffer.append(chunk)
-        } else {
-            eof = true
+        let descriptor = handle.fileDescriptor
+        var failure: Int32 = 0
+        let chunk = [UInt8](unsafeUninitializedCapacity: chunkSize) { space, count in
+            var n = 0
+            repeat { n = read(descriptor, space.baseAddress!, chunkSize) } while n < 0 && errno == EINTR
+            if n < 0 { failure = errno }
+            count = max(0, n)
+        }
+        if failure != 0 { throw MakeCSVError.unreadableFile(url, String(cString: strerror(failure))) }
+        if chunk.isEmpty { eof = true }
+        if utf16 != nil { appendUTF16(chunk) } else { buffer.append(contentsOf: chunk) }
+    }
+
+    private func appendUTF16(_ chunk: [UInt8]) {
+        let bytes = carry + chunk
+        var units: [UInt16] = []
+        units.reserveCapacity(bytes.count / 2)
+        for i in stride(from: 0, to: bytes.count - 1, by: 2) {
+            let a = UInt16(bytes[i]), b = UInt16(bytes[i + 1])
+            units.append(utf16 == .little ? b << 8 | a : a << 8 | b)
+        }
+        carry = bytes.count % 2 == 1 ? [bytes[bytes.count - 1]] : []
+        if !eof, let last = units.last, UTF16.isLeadSurrogate(last) {
+            units.removeLast()
+            carry = Array(bytes[(units.count * 2)...])
+        }
+        buffer.append(contentsOf: String(decoding: units, as: UTF16.self).utf8)
+    }
+
+    /// Finds the next record and its fields. False at the end of the file.
+    private func advance() throws -> Bool {
+        ranges.removeAll(keepingCapacity: true)
+        let quote = UInt8(ascii: "\""), cr = UInt8(ascii: "\r"), lf = UInt8(ascii: "\n")
+        let delimiter = self.delimiter
+        var offset = 0, fieldStart = 0
+        var quoted = false, wasQuoted = false
+        while true {
+            // Scan what is loaded; `offset` is where to go on after the next fill.
+            let atEnd = eof
+            let length: Int? = buffer.withUnsafeBufferPointer { all in
+                let available = all.count - position
+                guard available > 0 else { return nil }
+                let b = all.baseAddress! + position
+                while offset < available {
+                    let c = b[offset]
+                    if quoted {
+                        if c == quote {
+                            if offset + 1 >= available && !atEnd { return nil }
+                            if offset + 1 < available && b[offset + 1] == quote { offset += 2; continue }
+                            quoted = false
+                        }
+                        offset += 1
+                    } else if c == quote && offset == fieldStart {
+                        quoted = true; wasQuoted = true
+                        offset += 1
+                    } else if c == delimiter {
+                        ranges.append(FieldRange(start: fieldStart, end: offset, quoted: wasQuoted))
+                        offset += 1
+                        fieldStart = offset; wasQuoted = false
+                    } else if c == lf || c == cr {
+                        if c == cr && offset + 1 >= available && !atEnd { return nil }
+                        ranges.append(FieldRange(start: fieldStart, end: offset, quoted: wasQuoted))
+                        return offset + (c == cr && offset + 1 < available && b[offset + 1] == lf ? 2 : 1)
+                    } else {
+                        offset += 1
+                    }
+                }
+                return nil
+            }
+            if let length {
+                recordStart = position
+                recordLength = length
+                position += length
+                return true
+            }
+            if atEnd { break }
+            if offset > Self.maxRecordBytes {
+                throw MakeCSVError.invalidCSV("“\(url.lastPathComponent)” has a row longer than 256 MB, most likely because a quote is never closed.")
+            }
+            try fill()
+        }
+        if offset == 0 { return false }
+        if quoted { throw MakeCSVError.invalidCSV("a quoted field in “\(url.lastPathComponent)” is never closed.") }
+        ranges.append(FieldRange(start: fieldStart, end: offset, quoted: wasQuoted))
+        recordStart = position
+        recordLength = offset
+        position += offset
+        return true
+    }
+
+    private var currentFields: [String] {
+        buffer.withUnsafeBufferPointer { all in
+            ranges.map { r in
+                let bytes = UnsafeBufferPointer(rebasing: all[(recordStart + r.start)..<(recordStart + r.end)])
+                return r.quoted ? Self.decode(Self.unquote(bytes)) : Self.decode(bytes)
+            }
         }
     }
 
     /// The next record, or nil at the end of the file.
     public func next() throws -> Record? {
-        var fields: [String] = []
-        var field = Data()
-        var quoted = false
-        var fieldStarted = false
-        let quote = UInt8(ascii: "\""), cr = UInt8(ascii: "\r"), lf = UInt8(ascii: "\n")
-
-        // Work in absolute offsets from `position`; re-read position after fills.
-        var offset = 0
-        func at(_ o: Int) -> UInt8? {
-            while buffer.startIndex + position + o >= buffer.endIndex {
-                if eof { return nil }
-                fill()
-            }
-            return buffer[buffer.startIndex + position + o]
-        }
-        if at(0) == nil { return nil }
-        while let b = at(offset) {
-            if quoted {
-                if b == quote {
-                    if at(offset + 1) == quote {
-                        field.append(quote); offset += 2; continue
-                    }
-                    quoted = false; offset += 1; continue
-                }
-                field.append(b); offset += 1; continue
-            }
-            if b == quote && !fieldStarted {
-                quoted = true; fieldStarted = true; offset += 1; continue
-            }
-            if b == delimiter {
-                fields.append(Self.decode(field)); field.removeAll(keepingCapacity: true); fieldStarted = false
-                offset += 1; continue
-            }
-            if b == lf || b == cr {
-                var end = offset + 1
-                if b == cr, at(end) == lf { end += 1 }
-                fields.append(Self.decode(field))
-                let raw = buffer.subdata(in: (buffer.startIndex + position)..<(buffer.startIndex + position + end))
-                position += end
-                return Record(fields: fields, raw: raw)
-            }
-            field.append(b); fieldStarted = true; offset += 1
-        }
-        if quoted { throw MakeCSVError.invalidCSV("a quoted field in “\(url.lastPathComponent)” is never closed.") }
-        fields.append(Self.decode(field))
-        let raw = buffer.subdata(in: (buffer.startIndex + position)..<(buffer.startIndex + position + offset))
-        position += offset
-        return Record(fields: fields, raw: raw)
+        guard try advance() else { return nil }
+        return Record(fields: currentFields, raw: Data(buffer[recordStart..<(recordStart + recordLength)]))
     }
 
-    static func decode(_ data: Data) -> String {
-        String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1252) ?? String(decoding: data, as: UTF8.self)
+    /// The next record's fields and its size in the file, without copying its bytes.
+    func nextFields() throws -> (fields: [String], byteCount: Int)? {
+        guard try advance() else { return nil }
+        return (currentFields, recordLength)
+    }
+
+    /// The next record's bytes, without decoding its fields. Valid until the next call.
+    func nextRaw() throws -> ArraySlice<UInt8>? {
+        guard try advance() else { return nil }
+        return buffer[recordStart..<(recordStart + recordLength)]
+    }
+
+    /// A quoted field's value: the quotes around it removed, doubled quotes halved, anything after it kept.
+    private static func unquote(_ bytes: UnsafeBufferPointer<UInt8>) -> [UInt8] {
+        let quote = UInt8(ascii: "\"")
+        var out: [UInt8] = []
+        out.reserveCapacity(bytes.count)
+        var i = 1
+        while i < bytes.count {
+            if bytes[i] == quote {
+                guard i + 1 < bytes.count, bytes[i + 1] == quote else { i += 1; break }
+                i += 1
+            }
+            out.append(bytes[i])
+            i += 1
+        }
+        if i < bytes.count { out.append(contentsOf: bytes[i...]) }
+        return out
+    }
+
+    static func decode(_ bytes: some Collection<UInt8>) -> String {
+        if let s = String(validating: bytes, as: UTF8.self) { return s }
+        let data = Data(bytes)
+        return String(data: data, encoding: .windowsCP1252) ?? String(decoding: data, as: UTF8.self)
     }
 
     /// Reads a whole (small) file. For previews and tests.
@@ -239,12 +381,16 @@ public enum Exporter {
 
     static func json(headers: [String], rows: [[String]]) throws -> Data {
         var keys: [String] = []
-        var used: [String: Int] = [:]
+        // Every key must be unique: a reader keeps only one value of a repeated key.
+        var used = Set<String>()
+        let names = Set(headers)
         for h in headers {
             let base = h.isEmpty ? "column" : h
-            let n = used[base, default: 0]
-            used[base] = n + 1
-            keys.append(n == 0 ? base : "\(base) \(n + 1)")
+            var key = base
+            var n = 2
+            while used.contains(key) || (key != h && names.contains(key)) { key = "\(base) \(n)"; n += 1 }
+            used.insert(key)
+            keys.append(key)
         }
         var out = "[\n"
         let encoder = JSONEncoder()
